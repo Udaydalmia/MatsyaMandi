@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MatsyaMandi LED Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, #0f172a, #020617);
+      color: #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 900px;
+      padding: 24px 16px 40px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: #38bdf8;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .led-panel {
+      border-radius: 24px;
+      padding: 24px;
+      background: radial-gradient(circle at top, #020617, #000000);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.9);
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #9ca3af;
+      border: 1px solid rgba(51, 65, 85, 0.9);
+      margin-bottom: 12px;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+
+    .label {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .bid-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .bid-amount {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #facc15;
+      text-shadow: 0 0 8px rgba(250, 204, 21, 0.9),
+                   0 0 30px rgba(161, 98, 7, 0.8);
+    }
+
+    .bid-meta {
+      text-align: right;
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .bid-meta span {
+      display: block;
+    }
+
+    .chant-box {
+      margin-top: 12px;
+      border-radius: 16px;
+      border: 1px dashed rgba(75, 85, 99, 0.9);
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #e5e7eb;
+      background: rgba(15, 23, 42, 0.8);
+      min-height: 40px;
+      white-space: pre-wrap;
+    }
+
+    .placeholder {
+      color: #6b7280;
+      font-style: italic;
+    }
+
+    .pill-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      color: #9ca3af;
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    .history-card {
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 12px;
+    }
+
+    .history-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #e5e7eb;
+    }
+
+    .history-item {
+      border-bottom: 1px dashed rgba(55, 65, 81, 0.7);
+      padding: 6px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-bid {
+      color: #facc15;
+      font-weight: 700;
+    }
+
+    .history-text {
+      color: #9ca3af;
+      font-size: 11px;
+    }
+
+    .history-time {
+      color: #6b7280;
+      font-size: 10px;
+      text-align: right;
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #6b7280;
+      text-align: center;
+    }
+
+    .status-bar span {
+      color: #22c55e;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>MatsyaMandi LED Preview</h1>
+    <div class="subtitle">
+      Live view of what your harbour LED board would show during auction.
+    </div>
+
+    <div class="led-panel">
+      <div class="badge">
+        <div class="badge-dot"></div>
+        LIVE BID FEED
+      </div>
+
+      <div class="label">Current bid</div>
+      <div class="bid-row">
+        <div class="bid-amount" id="currentBid">₹ 0</div>
+        <div class="bid-meta">
+          <span id="metaSession">Session: —</span>
+          <span id="metaHarbour">Harbour: —</span>
+          <span id="metaSpecies">Species: —</span>
+        </div>
+      </div>
+
+      <div class="label">Chant / Text</div>
+      <div class="chant-box">
+        <span id="chantText" class="placeholder">
+          Waiting for first auction shout or manual bid…
+        </span>
+      </div>
+
+      <div class="pill-row">
+        <div class="pill" id="pillTime">Updated: —</div>
+        <div class="pill" id="pillLang">Lang: —</div>
+      </div>
+    </div>
+
+    <div class="history-card">
+      <div class="history-title">Recent bids</div>
+      <div id="historyContainer"></div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      Connecting to server…
+    </div>
+  </div>
+
+  <!-- Socket.IO client loaded from backend -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const currentBidEl = document.getElementById('currentBid');
+    const chantTextEl = document.getElementById('chantText');
+    const metaSessionEl = document.getElementById('metaSession');
+    const metaHarbourEl = document.getElementById('metaHarbour');
+    const metaSpeciesEl = document.getElementById('metaSpecies');
+    const pillTimeEl = document.getElementById('pillTime');
+    const pillLangEl = document.getElementById('pillLang');
+    const historyContainer = document.getElementById('historyContainer');
+    const statusBar = document.getElementById('statusBar');
+
+    // connect to same origin backend WebSocket
+    const socket = io(); // same host:port as the backend serving this page
+
+    socket.on('connect', () => {
+      statusBar.innerHTML = 'Status: <span>Connected</span>';
+    });
+
+    socket.on('disconnect', () => {
+      statusBar.innerHTML = 'Status: <span style="color:#f97373;">Disconnected</span>';
+    });
+
+    socket.on('auction_bid_update', (payload) => {
+      console.log('Bid update', payload);
+
+      // Update main LED preview
+      currentBidEl.textContent = '₹ ' + (payload.bid ?? 0);
+
+      if (payload.text) {
+        chantTextEl.textContent = payload.text;
+        chantTextEl.classList.remove('placeholder');
+      } else {
+        chantTextEl.textContent = '—';
+        chantTextEl.classList.add('placeholder');
+      }
+
+      metaSessionEl.textContent = 'Session: ' + (payload.sessionId ?? '—');
+      metaHarbourEl.textContent = 'Harbour: ' + (payload.harbourId ?? '—');
+      metaSpeciesEl.textContent = 'Species: ' + (payload.speciesId ?? '—');
+
+      const ts = payload.ts ? new Date(payload.ts) : new Date();
+      pillTimeEl.textContent = 'Updated: ' + ts.toLocaleTimeString();
+      pillLangEl.textContent = 'Lang: ' + (payload.lang || '—');
+
+      // Push into history list
+      const row = document.createElement('div');
+      row.className = 'history-item';
+
+      const left = document.createElement('div');
+      const right = document.createElement('div');
+
+      const bidSpan = document.createElement('div');
+      bidSpan.className = 'history-bid';
+      bidSpan.textContent = '₹ ' + (payload.bid ?? 0);
+
+      const textSpan = document.createElement('div');
+      textSpan.className = 'history-text';
+      textSpan.textContent = payload.text || '—';
+
+      const timeSpan = document.createElement('div');
+      timeSpan.className = 'history-time';
+      timeSpan.textContent = ts.toLocaleTimeString();
+
+      left.appendChild(bidSpan);
+      left.appendChild(textSpan);
+      right.appendChild(timeSpan);
+
+      row.appendChild(left);
+      row.appendChild(right);
+
+      // Add to top of history
+      historyContainer.prepend(row);
+
+      // Limit history items (e.g. last 20)
+      while (historyContainer.childNodes.length > 20) {
+        historyContainer.removeChild(historyContainer.lastChild);
+      }
+    });
+  </script>
+</body>
+</html>

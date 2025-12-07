@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MatsyaMandi LED Board</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+        background: #020617;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+          sans-serif;
+        color: #e5e7eb;
+        overflow: hidden;
+      }
+
+      .root {
+        height: 100%;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+
+      .badge {
+        letter-spacing: 0.2em;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        color: #22c55e;
+        margin-bottom: 0.75rem;
+      }
+
+      .fish-name {
+        font-size: 3rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #38bdf8;
+        text-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+        margin-bottom: 0.5rem;
+      }
+
+      .harbour-name {
+        font-size: 1.25rem;
+        color: #e5e7eb;
+        opacity: 0.8;
+        margin-bottom: 2rem;
+      }
+
+      .price {
+        font-size: 6rem;
+        font-weight: 900;
+        color: #facc15;
+        text-shadow: 0 0 32px rgba(250, 204, 21, 0.6);
+        margin-bottom: 1rem;
+      }
+
+      .bidder {
+        font-size: 1.5rem;
+        color: #e5e7eb;
+        margin-bottom: 2rem;
+      }
+
+      .footer {
+        position: absolute;
+        bottom: 1.5rem;
+        width: 100%;
+        text-align: center;
+        font-size: 0.9rem;
+        color: #6b7280;
+      }
+
+      .status {
+        position: absolute;
+        top: 1rem;
+        right: 1.5rem;
+        font-size: 0.9rem;
+        color: #9ca3af;
+      }
+
+      .status span.dot {
+        display: inline-block;
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 999px;
+        margin-right: 0.25rem;
+        background: #22c55e;
+      }
+
+      .status.offline span.dot {
+        background: #ef4444;
+      }
+
+      .small {
+        font-size: 0.8rem;
+        opacity: 0.7;
+      }
+
+      .no-bid {
+        font-size: 2rem;
+        color: #9ca3af;
+        margin-top: 1rem;
+      }
+
+      .sold-banner {
+        position: absolute;
+        top: 20%;
+        left: 50%;
+        transform: translateX(-50%) rotate(-8deg);
+        padding: 0.6rem 2.5rem;
+        border: 3px solid #facc15;
+        color: #facc15;
+        font-size: 2rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.2em;
+        background: rgba(15, 23, 42, 0.8);
+        box-shadow: 0 0 30px rgba(250, 204, 21, 0.6);
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="root">
+      <div id="status" class="status">
+        <span class="dot"></span>
+        <span id="statusText">Connecting…</span>
+      </div>
+
+      <div id="soldBanner" class="sold-banner">SOLD</div>
+
+      <div class="badge">MatsyaMandi • Live Auction</div>
+      <div id="fishName" class="fish-name">NO DATA</div>
+      <div id="harbourName" class="harbour-name">&nbsp;</div>
+      <div id="price" class="price">₹ 0</div>
+      <div id="bidder" class="bidder">Waiting for first bid…</div>
+      <div id="noBid" class="no-bid" style="display: none;">
+        No bids yet for this session.
+      </div>
+
+      <div class="footer">
+        Session:
+        <span id="sessionIdLabel">-</span>
+        <span class="small">
+          • Refreshing every 1s •
+          <span id="lastUpdated">—</span>
+        </span>
+      </div>
+    </div>
+
+    <script>
+      // Read sessionId from URL: ?sessionId=1
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get('sessionId') || '1';
+
+      document.getElementById('sessionIdLabel').innerText = sessionId;
+
+      const statusEl = document.getElementById('status');
+      const statusTextEl = document.getElementById('statusText');
+      const fishNameEl = document.getElementById('fishName');
+      const harbourNameEl = document.getElementById('harbourName');
+      const priceEl = document.getElementById('price');
+      const bidderEl = document.getElementById('bidder');
+      const noBidEl = document.getElementById('noBid');
+      const lastUpdatedEl = document.getElementById('lastUpdated');
+      const soldBannerEl = document.getElementById('soldBanner');
+
+      async function fetchCurrentBid() {
+        try {
+          const res = await fetch('/auction/current?sessionId=' + sessionId);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+
+          const now = new Date();
+          lastUpdatedEl.innerText = now.toLocaleTimeString();
+
+          if (!data) {
+            statusEl.classList.add('offline');
+            statusTextEl.innerText = 'No session';
+            fishNameEl.innerText = 'NO SESSION';
+            harbourNameEl.innerText = '';
+            priceEl.innerText = '₹ 0';
+            bidderEl.innerText = '';
+            noBidEl.style.display = 'block';
+            soldBannerEl.style.display = 'none';
+            return;
+          }
+
+          // Online
+          statusEl.classList.remove('offline');
+
+          // Check if session closed
+          if (data.session_ended_at) {
+            statusTextEl.innerText = 'Closed';
+            soldBannerEl.style.display = 'block';
+          } else {
+            statusTextEl.innerText = 'Live';
+            soldBannerEl.style.display = 'none';
+          }
+
+          // If no bids yet (amount null)
+          if (data.amount == null) {
+            fishNameEl.innerText = (data.species_name || 'Fish').toUpperCase();
+            harbourNameEl.innerText = data.harbour_name || 'Harbour';
+            priceEl.innerText = '₹ 0';
+            bidderEl.innerText = '';
+            noBidEl.style.display = 'block';
+            return;
+          }
+
+          noBidEl.style.display = 'none';
+
+          fishNameEl.innerText = (data.species_name || 'Fish').toUpperCase();
+          harbourNameEl.innerText = data.harbour_name || 'Harbour';
+          priceEl.innerText = '₹ ' + data.amount.toFixed(1);
+
+          if (data.bidder_code) {
+            bidderEl.innerText = 'BIDDER ' + data.bidder_code;
+          } else {
+            bidderEl.innerText = 'BIDDER ?';
+          }
+        } catch (err) {
+          console.error(err);
+          statusEl.classList.add('offline');
+          statusTextEl.innerText = 'Offline';
+        }
+      }
+
+      // First load
+      fetchCurrentBid();
+      // Poll every 1 second
+      setInterval(fetchCurrentBid, 1000);
+    </script>
+  </body>
+</html>
